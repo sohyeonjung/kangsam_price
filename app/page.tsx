@@ -12,18 +12,68 @@ type TabId =
   | "high-online"
   | "senior-online"
 
+interface TuitionItem {
+  time: number;
+  count: number;
+  standard: number;
+  advanced: number;
+  master: number;
+}
+
+interface PrivateRow {
+  time: number;
+  target: string;
+  price1: number;
+  price2: number | null;
+}
+
+interface ConsultingRow {
+  type: string;
+  time: number;
+  price: number;
+}
+
+interface SubTutorRow {
+  grade: string;
+  time: string;
+  visiting: number;
+  online: number;
+  ontact: number;
+}
+
+interface TuitionData {
+  visiting?: {
+    elementary?: TuitionItem[];
+    middle?: TuitionItem[];
+    high?: TuitionItem[];
+    senior?: TuitionItem[];
+  };
+  online?: {
+    elementary?: TuitionItem[];
+    middle?: TuitionItem[];
+    high?: TuitionItem[];
+    senior?: TuitionItem[];
+  };
+  private?: {
+    offline?: PrivateRow[];
+    online?: PrivateRow[];
+    consulting?: ConsultingRow[];
+  };
+  subTutor?: SubTutorRow[];
+}
+
 export default function TuitionPage() {
   const [activeHomeTab, setActiveHomeTab] = useState<TabId>("elementary-home")
   const [activeOnlineTab, setActiveOnlineTab] = useState<TabId>("elementary-online")
   const [selectedRow, setSelectedRow] = useState<string | null>(null)
 
   // 서버 데이터를 담을 상태
-  const [serverData, setServerData] = useState<any>(null)
+  const [serverData, setServerData] = useState<TuitionData | null>(null)
   const [loading, setLoading] = useState(true)
 
   // 데이터 페칭
   useEffect(() => {
-    fetch('http://localhost:3000/api/public/tuition', { cache: 'no-store' })
+    fetch('https://r.kangsam.com/api/public/tuition', { cache: 'no-store' })
       .then(res => res.json())
       .then(json => {
         if (json && Object.keys(json).length > 0) {
@@ -69,7 +119,7 @@ export default function TuitionPage() {
   }
 
   // API 데이터를 기존 디자인 포맷으로 변환하는 헬퍼 함수
-  const formatPriceData = (items?: any[]) => {
+  const formatPriceData = (items?: TuitionItem[]) => {
     if (!items) return []
     return items.map(item => ({
       time: `${item.time}분`,
@@ -322,7 +372,7 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {(serverData?.private?.offline || []).map((row: any, idx: number) => (
+                  {(serverData?.private?.offline || []).map((row: PrivateRow, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}분 (주 1회)</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.target}</td>
@@ -361,7 +411,7 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {(serverData?.private?.online || []).map((row: any, idx: number) => (
+                  {(serverData?.private?.online || []).map((row: PrivateRow, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}분 (주 1회)</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.target}</td>
@@ -402,7 +452,7 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {(serverData?.private?.consulting || []).map((row: any, idx: number) => (
+                  {(serverData?.private?.consulting || []).map((row: ConsultingRow, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.type}</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}분</td>
@@ -466,7 +516,7 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {(serverData?.subTutor || []).map((row: any, idx: number) => (
+                  {(serverData?.subTutor || []).map((row: SubTutorRow, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.grade}</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}</td>
