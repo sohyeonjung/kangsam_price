@@ -17,23 +17,45 @@ export default function TuitionPage() {
   const [activeOnlineTab, setActiveOnlineTab] = useState<TabId>("elementary-online")
   const [selectedRow, setSelectedRow] = useState<string | null>(null)
 
+  // 서버 데이터를 담을 상태
+  const [serverData, setServerData] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+
+  // 데이터 페칭
   useEffect(() => {
+    fetch('http://localhost:3000/api/public/tuition', { cache: 'no-store' })
+      .then(res => res.json())
+      .then(json => {
+        if (json && Object.keys(json).length > 0) {
+          setServerData(json)
+        }
+      })
+      .catch(err => console.error("Data fetch error:", err))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    // 훅의 구조가 렌더링마다 바뀌지 않도록 로딩 여부와 상관없이 옵저버 로직은 정의하되,
+    // 실제 관찰(observe) 시점만 조절합니다.
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add("animate-fade-in-up")
+            entry.target.classList.remove("opacity-0", "translate-y-8")
           }
         })
       },
       { threshold: 0.1 },
     )
 
-    const sections = document.querySelectorAll(".observe-section")
-    sections.forEach((section) => observer.observe(section))
+    if (!loading) {
+      const sections = document.querySelectorAll(".observe-section")
+      sections.forEach((section) => observer.observe(section))
+    }
 
     return () => observer.disconnect()
-  }, [])
+  }, [loading])
 
   const scrollToSection = (sectionId: string) => {
     const element = document.getElementById(sectionId)
@@ -44,6 +66,29 @@ export default function TuitionPage() {
 
   const handleRowClick = (rowId: string) => {
     setSelectedRow(selectedRow === rowId ? null : rowId)
+  }
+
+  // API 데이터를 기존 디자인 포맷으로 변환하는 헬퍼 함수
+  const formatPriceData = (items?: any[]) => {
+    if (!items) return []
+    return items.map(item => ({
+      time: `${item.time}분`,
+      freq: `주 ${item.count}회`,
+      standard: `${item.standard.toLocaleString()}원`,
+      advanced: `${item.advanced.toLocaleString()}원`,
+      master: `${item.master.toLocaleString()}원`
+    }))
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-indigo-600 border-t-transparent mb-4"></div>
+          <p className="text-slate-600 font-medium">수업료 정보를 불러오는 중...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -167,34 +212,20 @@ export default function TuitionPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveHomeTab(tab.id as TabId)}
-                    className={`flex-1 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all duration-300 whitespace-nowrap text-xs sm:text-base ${
-                      activeHomeTab === tab.id
-                        ? "bg-white text-indigo-600 shadow-md"
-                        : "text-slate-600 hover:text-slate-800"
-                    }`}
+                    className={`flex-1 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all duration-300 whitespace-nowrap text-xs sm:text-base ${activeHomeTab === tab.id
+                      ? "bg-white text-indigo-600 shadow-md"
+                      : "text-slate-600 hover:text-slate-800"
+                      }`}
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
 
-              {/* Tab Contents */}
+              {/* Tab Contents - 서버 데이터 연동 */}
               <PriceTable
                 isActive={activeHomeTab === "elementary-home"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "200,000원", advanced: "250,000원", master: "300,000원" },
-                  { time: "120분", freq: "주 1회", standard: "240,000원", advanced: "310,000원", master: "370,000원" },
-                  { time: "90분", freq: "주 2회", standard: "400,000원", advanced: "500,000원", master: "600,000원" },
-                  { time: "120분", freq: "주 2회", standard: "490,000원", advanced: "610,000원", master: "740,000원" },
-                  { time: "90분", freq: "주 3회", standard: "600,000원", advanced: "750,000원", master: "890,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "730,000원",
-                    advanced: "920,000원",
-                    master: "1,110,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.visiting?.elementary)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="elem-home"
@@ -202,20 +233,7 @@ export default function TuitionPage() {
 
               <PriceTable
                 isActive={activeHomeTab === "middle-home"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "230,000원", advanced: "280,000원", master: "330,000원" },
-                  { time: "120분", freq: "주 1회", standard: "280,000원", advanced: "350,000원", master: "410,000원" },
-                  { time: "90분", freq: "주 2회", standard: "460,000원", advanced: "560,000원", master: "650,000원" },
-                  { time: "120분", freq: "주 2회", standard: "560,000원", advanced: "690,000원", master: "820,000원" },
-                  { time: "90분", freq: "주 3회", standard: "690,000원", advanced: "840,000원", master: "980,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "840,000원",
-                    advanced: "1,040,000원",
-                    master: "1,230,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.visiting?.middle)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="mid-home"
@@ -223,20 +241,7 @@ export default function TuitionPage() {
 
               <PriceTable
                 isActive={activeHomeTab === "high-home"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "250,000원", advanced: "320,000원", master: "350,000원" },
-                  { time: "120분", freq: "주 1회", standard: "310,000원", advanced: "390,000원", master: "440,000원" },
-                  { time: "90분", freq: "주 2회", standard: "500,000원", advanced: "600,000원", master: "690,000원" },
-                  { time: "120분", freq: "주 2회", standard: "610,000원", advanced: "740,000원", master: "870,000원" },
-                  { time: "90분", freq: "주 3회", standard: "750,000원", advanced: "890,000원", master: "1,040,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "920,000원",
-                    advanced: "1,110,000원",
-                    master: "1,310,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.visiting?.high)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="high-home"
@@ -244,20 +249,7 @@ export default function TuitionPage() {
 
               <PriceTable
                 isActive={activeHomeTab === "senior-home"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "280,000원", advanced: "330,000원", master: "370,000원" },
-                  { time: "120분", freq: "주 1회", standard: "350,000원", advanced: "410,000원", master: "470,000원" },
-                  { time: "90분", freq: "주 2회", standard: "560,000원", advanced: "650,000원", master: "750,000원" },
-                  { time: "120분", freq: "주 2회", standard: "690,000원", advanced: "820,000원", master: "950,000원" },
-                  { time: "90분", freq: "주 3회", standard: "840,000원", advanced: "980,000원", master: "1,120,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "1,040,000원",
-                    advanced: "1,230,000원",
-                    master: "1,420,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.visiting?.senior)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="sen-home"
@@ -330,19 +322,15 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {[
-                    { time: "90분 (주 1회)", target: "초등가능", price: "500,000원", double: "—" },
-                    { time: "120분 (주 1회)", target: "전학년 가능", price: "650,000원", double: "750,000원" },
-                    { time: "180분 (주 1회)", target: "전학년 가능", price: "900,000원", double: "—" },
-                  ].map((row, idx) => (
+                  {(serverData?.private?.offline || []).map((row: any, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
-                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}</td>
+                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}분 (주 1회)</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.target}</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.price}
+                        {row.price1.toLocaleString()}원
                       </td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.double}
+                        {row.price2 ? `${row.price2.toLocaleString()}원` : "—"}
                       </td>
                     </tr>
                   ))}
@@ -373,18 +361,15 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {[
-                    { time: "90분 (주 1회)", target: "전학년 가능", price: "450,000원", double: "—" },
-                    { time: "120분 (주 1회)", target: "전학년 가능", price: "600,000원", double: "700,000원" },
-                  ].map((row, idx) => (
+                  {(serverData?.private?.online || []).map((row: any, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
-                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}</td>
+                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}분 (주 1회)</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.target}</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.price}
+                        {row.price1.toLocaleString()}원
                       </td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.double}
+                        {row.price2 ? `${row.price2.toLocaleString()}원` : "—"}
                       </td>
                     </tr>
                   ))}
@@ -411,17 +396,21 @@ export default function TuitionPage() {
               <table className="w-full border-collapse">
                 <thead>
                   <tr className="bg-indigo-600 text-white">
-                    <th className="p-3 sm:p-4 text-center text-xs sm:text-base font-semibold">유형</th>
-                    <th className="p-3 sm:p-4 text-center text-xs sm:text-base font-semibold">시간</th>
-                    <th className="p-3 sm:p-4 text-center text-xs sm:text-base font-semibold">수업료</th>
+                    <th className="p-3 sm:p-4 text-center text-sm sm:text-base font-semibold">유형</th>
+                    <th className="p-3 sm:p-4 text-center text-sm sm:text-base font-semibold">시간</th>
+                    <th className="p-3 sm:p-4 text-center text-sm sm:text-base font-semibold">수업료</th>
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  <tr className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
-                    <td className="p-3 sm:p-4 text-center text-sm sm:text-base">입시 전략 / 진로 상담</td>
-                    <td className="p-3 sm:p-4 text-center text-sm sm:text-base">60분</td>
-                    <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">150,000원</td>
-                  </tr>
+                  {(serverData?.private?.consulting || []).map((row: any, idx: number) => (
+                    <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
+                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.type}</td>
+                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}분</td>
+                      <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
+                        {row.price.toLocaleString()}원
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -477,29 +466,18 @@ export default function TuitionPage() {
                   </tr>
                 </thead>
                 <tbody className="bg-white">
-                  {[
-                    { grade: "초등", time: "90분 × 4회", visit: "140,000원", online: "110,000원", ontact: "60,000원" },
-                    { grade: "중등", time: "90분 × 4회", visit: "160,000원", online: "130,000원", ontact: "80,000원" },
-                    { grade: "고등", time: "90분 × 4회", visit: "180,000원", online: "150,000원", ontact: "100,000원" },
-                    {
-                      grade: "고3/재수",
-                      time: "90분 × 4회",
-                      visit: "200,000원",
-                      online: "170,000원",
-                      ontact: "120,000원",
-                    },
-                  ].map((row, idx) => (
+                  {(serverData?.subTutor || []).map((row: any, idx: number) => (
                     <tr key={idx} className="border-b border-slate-200 hover:bg-indigo-50/50 transition-colors">
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.grade}</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}</td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.visit}
+                        {row.visiting.toLocaleString()}원
                       </td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.online}
+                        {row.online.toLocaleString()}원
                       </td>
                       <td className="p-3 sm:p-4 text-center text-sm sm:text-base font-bold text-indigo-600">
-                        {row.ontact}
+                        {row.ontact.toLocaleString()}원
                       </td>
                     </tr>
                   ))}
@@ -567,28 +545,20 @@ export default function TuitionPage() {
                   <button
                     key={tab.id}
                     onClick={() => setActiveOnlineTab(tab.id as TabId)}
-                    className={`flex-1 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all duration-300 whitespace-nowrap text-xs sm:text-base ${
-                      activeOnlineTab === tab.id
-                        ? "bg-white text-indigo-600 shadow-md"
-                        : "text-slate-600 hover:text-slate-800"
-                    }`}
+                    className={`flex-1 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full font-semibold transition-all duration-300 whitespace-nowrap text-xs sm:text-base ${activeOnlineTab === tab.id
+                      ? "bg-white text-indigo-600 shadow-md"
+                      : "text-slate-600 hover:text-slate-800"
+                      }`}
                   >
                     {tab.label}
                   </button>
                 ))}
               </div>
 
-              {/* Tab Contents */}
+              {/* Tab Contents - 서버 데이터 연동 */}
               <PriceTable
                 isActive={activeOnlineTab === "elementary-online"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "160,000원", advanced: "200,000원", master: "240,000원" },
-                  { time: "120분", freq: "주 1회", standard: "190,000원", advanced: "240,000원", master: "290,000원" },
-                  { time: "90분", freq: "주 2회", standard: "330,000원", advanced: "400,000원", master: "480,000원" },
-                  { time: "120분", freq: "주 2회", standard: "380,000원", advanced: "490,000원", master: "590,000원" },
-                  { time: "90분", freq: "주 3회", standard: "490,000원", advanced: "600,000원", master: "720,000원" },
-                  { time: "120분", freq: "주 3회", standard: "580,000원", advanced: "730,000원", master: "880,000원" },
-                ]}
+                data={formatPriceData(serverData?.online?.elementary)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="elem-online"
@@ -596,20 +566,7 @@ export default function TuitionPage() {
 
               <PriceTable
                 isActive={activeOnlineTab === "middle-online"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "190,000원", advanced: "230,000원", master: "270,000원" },
-                  { time: "120분", freq: "주 1회", standard: "230,000원", advanced: "280,000원", master: "330,000원" },
-                  { time: "90분", freq: "주 2회", standard: "380,000원", advanced: "460,000원", master: "540,000원" },
-                  { time: "120분", freq: "주 2회", standard: "460,000원", advanced: "560,000원", master: "670,000원" },
-                  { time: "90분", freq: "주 3회", standard: "580,000원", advanced: "690,000원", master: "810,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "690,000원",
-                    advanced: "840,000원",
-                    master: "1,000,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.online?.middle)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="mid-online"
@@ -617,20 +574,7 @@ export default function TuitionPage() {
 
               <PriceTable
                 isActive={activeOnlineTab === "high-online"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "210,000원", advanced: "250,000원", master: "290,000원" },
-                  { time: "120분", freq: "주 1회", standard: "260,000원", advanced: "310,000원", master: "360,000원" },
-                  { time: "90분", freq: "주 2회", standard: "420,000원", advanced: "500,000원", master: "580,000원" },
-                  { time: "120분", freq: "주 2회", standard: "510,000원", advanced: "610,000원", master: "720,000원" },
-                  { time: "90분", freq: "주 3회", standard: "630,000원", advanced: "750,000원", master: "860,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "770,000원",
-                    advanced: "920,000원",
-                    master: "1,080,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.online?.high)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="high-online"
@@ -638,20 +582,7 @@ export default function TuitionPage() {
 
               <PriceTable
                 isActive={activeOnlineTab === "senior-online"}
-                data={[
-                  { time: "90분", freq: "주 1회", standard: "240,000원", advanced: "280,000원", master: "320,000원" },
-                  { time: "120분", freq: "주 1회", standard: "290,000원", advanced: "350,000원", master: "400,000원" },
-                  { time: "90분", freq: "주 2회", standard: "480,000원", advanced: "560,000원", master: "630,000원" },
-                  { time: "120분", freq: "주 2회", standard: "590,000원", advanced: "690,000원", master: "790,000원" },
-                  { time: "90분", freq: "주 3회", standard: "720,000원", advanced: "840,000원", master: "950,000원" },
-                  {
-                    time: "120분",
-                    freq: "주 3회",
-                    standard: "880,000원",
-                    advanced: "1,040,000원",
-                    master: "1,190,000원",
-                  },
-                ]}
+                data={formatPriceData(serverData?.online?.senior)}
                 selectedRow={selectedRow}
                 onRowClick={handleRowClick}
                 prefix="sen-online"
@@ -694,18 +625,17 @@ function PriceTable({ isActive, data, selectedRow, onRowClick, prefix }: PriceTa
           </tr>
         </thead>
         <tbody className="bg-white">
-          {data.map((row, idx) => {
+          {(data || []).map((row, idx) => {
             const rowId = `${prefix}-${idx}`
             const isSelected = selectedRow === rowId
             return (
               <tr
                 key={idx}
                 onClick={() => onRowClick(rowId)}
-                className={`border-b border-slate-200 cursor-pointer transition-all duration-200 ${
-                  isSelected
-                    ? "bg-indigo-100 border-l-4 border-l-indigo-600"
-                    : "hover:bg-indigo-50/50 even:bg-slate-50/50"
-                }`}
+                className={`border-b border-slate-200 cursor-pointer transition-all duration-200 ${isSelected
+                  ? "bg-indigo-100 border-l-4 border-l-indigo-600"
+                  : "hover:bg-indigo-50/50 even:bg-slate-50/50"
+                  }`}
               >
                 <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.time}</td>
                 <td className="p-3 sm:p-4 text-center text-sm sm:text-base">{row.freq}</td>
